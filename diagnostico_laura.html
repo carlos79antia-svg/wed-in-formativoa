@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔍 Diagnóstico de Laura</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .subtitle {
+            text-align: center;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+        }
+
+        .test-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .test-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .test-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .status {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .status.success {
+            background: #10b981;
+            color: white;
+        }
+
+        .status.error {
+            background: #ef4444;
+            color: white;
+        }
+
+        .status.warning {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .status.pending {
+            background: #64748b;
+            color: white;
+        }
+
+        .test-details {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+            line-height: 1.6;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .summary {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            text-align: center;
+        }
+
+        .summary h2 {
+            margin-bottom: 1rem;
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .stat {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🔍 Diagnóstico de Laura</h1>
+        <p class="subtitle">Verificación completa del sistema de voz</p>
+
+        <div id="tests"></div>
+
+        <button class="btn" onclick="runDiagnostics()">🚀 Ejecutar Diagnóstico</button>
+
+        <div id="summary" class="summary" style="display: none;">
+            <h2>📊 Resumen</h2>
+            <div class="summary-stats">
+                <div class="stat">
+                    <div class="stat-value" id="passCount">0</div>
+                    <div class="stat-label">✅ Exitosos</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="failCount">0</div>
+                    <div class="stat-label">❌ Fallidos</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="warnCount">0</div>
+                    <div class="stat-label">⚠️ Advertencias</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const tests = [
+            {
+                name: 'Archivo vapi-2025.js',
+                test: async () => {
+                    const response = await fetch('vapi-2025.js');
+                    if (!response.ok) throw new Error('Archivo no encontrado');
+                    const content = await response.text();
+                    if (!content.includes('window.Vapi')) throw new Error('No define window.Vapi');
+                    return `Tamaño: ${(content.length / 1024).toFixed(2)} KB`;
+                }
+            },
+            {
+                name: 'Archivo laura.js',
+                test: async () => {
+                    const response = await fetch('laura.js');
+                    if (!response.ok) throw new Error('Archivo no encontrado');
+                    const content = await response.text();
+                    if (!content.includes('class Laura')) throw new Error('Clase Laura no encontrada');
+                    return `Tamaño: ${(content.length / 1024).toFixed(2)} KB`;
+                }
+            },
+            {
+                name: 'Archivo daily-bundle.js',
+                test: async () => {
+                    const response = await fetch('daily-bundle.js');
+                    if (!response.ok) throw new Error('Archivo no encontrado (CRÍTICO)');
+                    const content = await response.text();
+                    return `Tamaño: ${(content.length / 1024).toFixed(2)} KB`;
+                }
+            },
+            {
+                name: 'Objeto window.Vapi',
+                test: async () => {
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    if (typeof window.Vapi !== 'function') {
+                        throw new Error('window.Vapi no está definido');
+                    }
+                    return 'Constructor disponible';
+                }
+            },
+            {
+                name: 'Objeto window.voiceAgent',
+                test: async () => {
+                    await new Promise(resolve => setTimeout(resolve, 1500));
+                    if (!window.voiceAgent) {
+                        throw new Error('window.voiceAgent no está definido');
+                    }
+                    return `Tipo: ${window.voiceAgent.constructor.name}`;
+                }
+            },
+            {
+                name: 'Sincronización de Hora',
+                test: async () => {
+                    const systemTime = new Date();
+                    debugLog(`Hora sistema: ${systemTime.toLocaleString()}`);
+                    if (systemTime.getFullYear() !== 2026) {
+                        throw new Error(`¡CUIDADO! Tu PC dice que es ${systemTime.getFullYear()}. Debes estar en 2026.`);
+                    }
+                    return `OK (Año 2026 detectado)`;
+                }
+            },
+            {
+                name: 'Credenciales Vapi',
+                test: async () => {
+                    const pubKey = localStorage.getItem('vapi_pub_key');
+                    const asstId = localStorage.getItem('vapi_asst_id');
+
+                    if (!pubKey || !asstId) {
+                        throw new Error('Credenciales no configuradas');
+                    }
+
+                    return `Public Key: ${pubKey.substring(0, 8)}...\nAssistant ID: ${asstId.substring(0, 8)}...`;
+                }
+            },
+            {
+                name: 'Permisos de Micrófono',
+                test: async () => {
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                        stream.getTracks().forEach(track => track.stop());
+                        return 'Micrófono accesible';
+                    } catch (error) {
+                        throw new Error(`Permiso denegado: ${error.message}`);
+                    }
+                }
+            },
+            {
+                name: 'Función toggleVoiceAssistant',
+                test: async () => {
+                    if (typeof window.toggleVoiceAssistant !== 'function') {
+                        throw new Error('Función no definida');
+                    }
+                    return 'Función disponible';
+                }
+            },
+            {
+                name: 'Botón Flotante',
+                test: async () => {
+                    const btn = document.getElementById('vapiFloatingBtn');
+                    if (!btn) {
+                        throw new Error('Botón no encontrado en el DOM');
+                    }
+                    return 'Elemento presente';
+                }
+            },
+            {
+                name: 'Datos del Dashboard (Contexto)',
+                test: async () => {
+                    if (!window.dashboardData) throw new Error('dashboardData no disponible');
+                    const d = window.dashboardData;
+                    if (!d.records || d.records.length === 0) throw new Error('No hay registros cargados');
+                    if (!d.kpis) throw new Error('KPIs no calculados');
+                    return `Registros: ${d.records.length}, Ciudades: ${d.kpis.ciudadesActivas || 0}`;
+                }
+            },
+            {
+                name: 'Estructura de Meses',
+                test: async () => {
+                    if (!window.dashboardData || !window.dashboardData.monthLabels) throw new Error('Etiquetas de meses no encontradas');
+                    return `Meses: ${window.dashboardData.monthLabels.join(', ')}`;
+                }
+            },
+            {
+                name: 'DailyIframe (Motor de Audio)',
+                test: async () => {
+                    // Esperar un poco más para carga dinámica si fuera necesario
+                    await new Promise(resolve => setTimeout(resolve, 3000));
+                    if (!window.DailyIframe) {
+                        return '⚠️ No precargado (se cargará al iniciar llamada)';
+                    }
+                    return '✅ Motor cargado correctamente';
+                }
+            }
+        ];
+
+        async function runDiagnostics() {
+            const testsContainer = document.getElementById('tests');
+            const summaryDiv = document.getElementById('summary');
+            testsContainer.innerHTML = '';
+
+            let passCount = 0;
+            let failCount = 0;
+            let warnCount = 0;
+
+            for (const test of tests) {
+                const section = document.createElement('div');
+                section.className = 'test-section';
+
+                const header = document.createElement('div');
+                header.className = 'test-header';
+
+                const title = document.createElement('div');
+                title.className = 'test-title';
+                title.textContent = test.name;
+
+                const status = document.createElement('div');
+                status.className = 'status pending';
+                status.textContent = '⏳ Ejecutando...';
+
+                header.appendChild(title);
+                header.appendChild(status);
+                section.appendChild(header);
+
+                const details = document.createElement('div');
+                details.className = 'test-details';
+                details.textContent = 'Esperando resultado...';
+                section.appendChild(details);
+
+                testsContainer.appendChild(section);
+
+                try {
+                    const result = await test.test();
+                    status.className = 'status success';
+                    status.textContent = '✅ Exitoso';
+                    details.textContent = result;
+                    passCount++;
+                } catch (error) {
+                    const isWarning = error.message.includes('se cargará dinámicamente');
+
+                    if (isWarning) {
+                        status.className = 'status warning';
+                        status.textContent = '⚠️ Advertencia';
+                        warnCount++;
+                    } else {
+                        status.className = 'status error';
+                        status.textContent = '❌ Error';
+                        failCount++;
+                    }
+
+                    details.textContent = error.message;
+                }
+
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+
+            // Mostrar resumen
+            summaryDiv.style.display = 'block';
+            document.getElementById('passCount').textContent = passCount;
+            document.getElementById('failCount').textContent = failCount;
+            document.getElementById('warnCount').textContent = warnCount;
+        }
+    </script>
+
+    <!-- Cargar los scripts necesarios para el diagnóstico -->
+    <script src="vapi-2025.js"></script>
+    <script src="laura.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Vapi - Diagnóstico</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0f172a;
+            color: #f1f5f9;
+            padding: 20px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .section {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .success {
+            color: #10b981;
+        }
+
+        .error {
+            color: #ef4444;
+        }
+
+        .warning {
+            color: #f59e0b;
+        }
+
+        .info {
+            color: #3b82f6;
+        }
+
+        button {
+            background: #8b5cf6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #7c3aed;
+        }
+
+        #log {
+            background: #000;
+            padding: 15px;
+            border-radius: 8px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .dot-green {
+            background: #10b981;
+        }
+
+        .dot-red {
+            background: #ef4444;
+        }
+
+        .dot-yellow {
+            background: #f59e0b;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🔍 Diagnóstico de Vapi - Laura</h1>
+
+    <div class="section">
+        <h2>Estado del Sistema</h2>
+        <div id="status">
+            <p><span class="status-dot dot-yellow"></span> Verificando...</p>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>Controles de Prueba</h2>
+        <button onclick="testSDKLoad()">1. Verificar SDK Cargado</button>
+        <button onclick="testMicrophone()">2. Probar Micrófono</button>
+        <button onclick="testVapiInit()">3. Inicializar Vapi</button>
+        <button onclick="testStartCall()">4. Iniciar Llamada</button>
+        <button onclick="clearLog()">Limpiar Log</button>
+    </div>
+
+    <div class="section">
+        <h2>Log de Diagnóstico</h2>
+        <div id="log"></div>
+    </div>
+
+    <!-- Vapi SDK Loader -->
+    <script>
+        (function () {
+            const isFile = window.location.protocol === 'file:';
+            const cdnUrl = 'https://cdn.jsdelivr.net/npm/@vapi-ai/web/dist/vapi.min.js';
+
+            if (isFile) {
+                log('📋 Protocolo file: detectado. Cargando vapi-local.js', 'info');
+                const s = document.createElement('script');
+                s.src = 'vapi-local.js';
+                s.onload = () => log('✅ vapi-local.js cargado', 'success');
+                s.onerror = () => log('❌ Error: vapi-local.js no encontrado', 'error');
+                document.head.appendChild(s);
+            } else {
+                log('🌐 Protocolo HTTP/S detectado. Intentando CDN...', 'info');
+                const s = document.createElement('script');
+                s.src = cdnUrl;
+                s.onload = () => log('✅ SDK CDN cargado', 'success');
+                s.onerror = () => {
+                    log('⚠️ CDN falló, intentando local...', 'warning');
+                    const s2 = document.createElement('script');
+                    s2.src = 'vapi-local.js';
+                    s2.onload = () => log('✅ vapi-local.js cargado (fallback)', 'success');
+                    s2.onerror = () => log('❌ Error fatal: No se pudo cargar ningún SDK', 'error');
+                    document.head.appendChild(s2);
+                };
+                document.head.appendChild(s);
+            }
+        })();
+    </script>
+
+    <script>
+        let vapi = null;
+        const publicKey = 'a5e78245-d23d-4451-b419-dc2940cf4234';
+        const assistantId = '113e33cf-a10d-46a1-a1f3-39fd78b5c4de';
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const colors = {
+                success: '#10b981',
+                error: '#ef4444',
+                warning: '#f59e0b',
+                info: '#3b82f6'
+            };
+            const color = colors[type] || '#f1f5f9';
+            logDiv.innerHTML += `<div style="color: ${color}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+            log('Log limpiado', 'info');
+        }
+
+        function updateStatus(message, success) {
+            const statusDiv = document.getElementById('status');
+            const dotClass = success ? 'dot-green' : 'dot-red';
+            statusDiv.innerHTML = `<p><span class="status-dot ${dotClass}"></span> ${message}</p>`;
+        }
+
+        function testSDKLoad() {
+            log('🔍 Verificando carga del SDK...', 'info');
+
+            setTimeout(() => {
+                const checks = {
+                    'window.Vapi': typeof window.Vapi,
+                    'window.VapiClient': typeof window.VapiClient,
+                    'window.Vapi.default': window.Vapi ? typeof window.Vapi.default : 'n/a',
+                    'window.VapiClient.default': window.VapiClient ? typeof window.VapiClient.default : 'n/a'
+                };
+
+                log('📊 Objetos globales detectados:', 'info');
+                for (const [key, value] of Object.entries(checks)) {
+                    const icon = value === 'function' ? '✅' : (value === 'undefined' ? '❌' : '⚠️');
+                    log(`  ${icon} ${key}: ${value}`, value === 'function' ? 'success' : 'warning');
+                }
+
+                const hasSDK = window.Vapi || window.VapiClient;
+                if (hasSDK) {
+                    log('✅ SDK detectado correctamente', 'success');
+                    updateStatus('SDK Cargado', true);
+                } else {
+                    log('❌ SDK NO detectado. Espera 2 segundos y vuelve a intentar.', 'error');
+                    updateStatus('SDK No Cargado', false);
+                }
+            }, 500);
+        }
+
+        async function testMicrophone() {
+            log('🎤 Probando acceso al micrófono...', 'info');
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                log('❌ API de micrófono no disponible en este contexto', 'error');
+                log('💡 Sugerencia: Usa un servidor local (no file://)', 'warning');
+                return;
+            }
+
+            try {
+                log('⏳ Solicitando permiso...', 'info');
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                log('✅ Permiso de micrófono concedido', 'success');
+
+                // Detener el stream
+                stream.getTracks().forEach(track => track.stop());
+                log('✅ Micrófono funcional', 'success');
+                updateStatus('Micrófono OK', true);
+            } catch (err) {
+                log(`❌ Error de micrófono: ${err.name} - ${err.message}`, 'error');
+                if (err.name === 'NotAllowedError') {
+                    log('💡 Permiso denegado. Haz clic en el candado de la URL y permite el micrófono.', 'warning');
+                }
+                updateStatus('Micrófono Bloqueado', false);
+            }
+        }
+
+        function testVapiInit() {
+            log('⚙️ Intentando inicializar Vapi...', 'info');
+
+            if (!window.Vapi && !window.VapiClient) {
+                log('❌ SDK no cargado. Ejecuta primero "Verificar SDK Cargado"', 'error');
+                return;
+            }
+
+            try {
+                const VapiCtor = (typeof window.Vapi === 'function' ? window.Vapi : null) ||
+                    (window.Vapi && typeof window.Vapi.default === 'function' ? window.Vapi.default : null) ||
+                    (typeof window.VapiClient === 'function' ? window.VapiClient : null) ||
+                    (window.VapiClient && typeof window.VapiClient.default === 'function' ? window.VapiClient.default : null);
+
+                if (!VapiCtor) {
+                    log('❌ No se encontró un constructor válido', 'error');
+                    log('📊 Tipos detectados:', 'info');
+                    log(`  - window.Vapi: ${typeof window.Vapi}`, 'info');
+                    log(`  - window.VapiClient: ${typeof window.VapiClient}`, 'info');
+                    return;
+                }
+
+                log(`✅ Constructor encontrado: ${VapiCtor.name || 'Vapi'}`, 'success');
+                log(`🔑 Usando Public Key: ${publicKey.substring(0, 12)}...`, 'info');
+
+                vapi = new VapiCtor(publicKey);
+                log('✅ Instancia Vapi creada exitosamente', 'success');
+
+                // Registrar eventos
+                vapi.on('call-start', () => log('📞 Evento: Llamada iniciada', 'success'));
+                vapi.on('call-end', () => log('📞 Evento: Llamada terminada', 'info'));
+                vapi.on('speech-start', () => log('🗣️ Evento: Usuario hablando', 'info'));
+                vapi.on('error', (e) => log(`❌ Evento Error: ${e.message}`, 'error'));
+
+                log('✅ Eventos registrados', 'success');
+                updateStatus('Vapi Inicializado', true);
+
+            } catch (err) {
+                log(`❌ Error al inicializar: ${err.message}`, 'error');
+                console.error(err);
+                updateStatus('Error de Inicialización', false);
+            }
+        }
+
+        async function testStartCall() {
+            log('📡 Intentando iniciar llamada...', 'info');
+
+            if (!vapi) {
+                log('❌ Vapi no inicializado. Ejecuta primero "Inicializar Vapi"', 'error');
+                return;
+            }
+
+            try {
+                log('🔄 Llamando a vapi.start()...', 'info');
+
+                const assistantOverrides = {
+                    firstMessage: "Hola, soy Laura. Este es un test de conexión. ¿Me escuchas bien?",
+                    model: {
+                        provider: "openai",
+                        model: "gpt-4o-mini",
+                        messages: [
+                            {
+                                role: "system",
+                                content: "Eres Laura, una colaboradora amable de Plan Preventivo. Responde con calidez confirmando que este test de conexión es exitoso."
+                            }
+                        ]
+                    }
+                };
+
+                await vapi.start(assistantId, assistantOverrides);
+
+                log('✅ ¡Llamada iniciada exitosamente!', 'success');
+                log('🎤 Ahora puedes hablar con Laura', 'success');
+                updateStatus('Llamada Activa', true);
+
+            } catch (err) {
+                log(`❌ Error al iniciar llamada: ${err.message}`, 'error');
+
+                if (err.message.includes('401') || err.message.includes('Unauthorized')) {
+                    log('💡 Error de autenticación: Verifica la Public Key', 'warning');
+                } else if (err.message.includes('404')) {
+                    log('💡 Assistant ID no encontrado: Verifica el ID', 'warning');
+                } else if (err.message.includes('permission') || err.message.includes('NotAllowed')) {
+                    log('💡 Permiso de micrófono denegado', 'warning');
+                }
+
+                console.error('Error completo:', err);
+                updateStatus('Error de Llamada', false);
+            }
+        }
+
+        // Auto-verificación al cargar
+        window.addEventListener('load', () => {
+            log('🚀 Página de diagnóstico cargada', 'success');
+            log('📋 Protocolo: ' + window.location.protocol, 'info');
+            log('🌐 URL: ' + window.location.href, 'info');
+            log('', 'info');
+            log('👉 Sigue los pasos en orden (1 → 2 → 3 → 4)', 'warning');
+
+            setTimeout(() => {
+                testSDKLoad();
+            }, 2000);
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Membresías y Recargas</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+
+    <!-- Vapi SDK -->
+    <!-- Vapi SDK (v6 Cache Buster) -->
+    <script src="vapi-solid.js"></script>
+
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <!-- Logo icon handled by CSS class but we put a Lucide icon here for consistency if needed, or keep text. 
+                     The original had a div class="logo-icon" with emoji. We replace with Lucide. -->
+                <div class="logo-icon"
+                    style="background: #000; border-radius: 50px; padding: 2px 10px; display: flex; align-items: center; justify-content: center; margin-right: 15px; border: 1px solid #334155; overflow: hidden; box-shadow: 0 0 10px rgba(0,0,0,0.5);">
+                    <img src="icontrol_logo_new.png" alt="iControl"
+                        style="height: 80px; width: auto; object-fit: contain; transform: scale(1.15);">
+                </div>
+                <h1>Plan Preventivo</h1>
+
+            </div>
+            <button class="mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Menu">
+                <i data-lucide="menu"></i>
+            </button>
+
+            <div class="header-actions" id="headerActions">
+                <!-- Connection Status -->
+                <div id="connectionStatus" class="connection-status disconnected">
+                    <span class="status-dot disconnected"></span> Datos de Ejemplo
+                </div>
+
+                <button class="btn-refresh" onclick="refreshData()"
+                    style="background: linear-gradient(135deg, #3b82f6, #2563eb);">
+                    <i data-lucide="refresh-cw" style="width: 18px;"></i> Actualizar Datos
+                </button>
+                <div style="position: relative; display: flex; align-items: center;">
+                    <button class="btn-refresh" onclick="openSheetsModal()" style="background: #10b981;">
+                        <i data-lucide="sheet" style="width: 18px;"></i> Google Sheets
+                    </button>
+                    <span id="sheetsSyncStatus"
+                        style="position: absolute; top: calc(100% + 4px); right: 0; font-size: 10px; color: #94a3b8; white-space: nowrap;">Sin
+                        sincronizar</span>
+                </div>
+
+            </div>
+
+            <button class="btn-refresh" onclick="openVapiModal()"
+                style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+                <i data-lucide="settings" style="width: 18px;"></i> Configurar Laura
+            </button>
+            <a href="login.html" class="btn-refresh"
+                style="background: linear-gradient(135deg, #ef4444, #b91c1c); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; color: white;">
+                <i data-lucide="log-out" style="width: 18px;"></i> Cerrar Sesión
+            </a>
+            <div class="last-update">
+                Última actualización: <span id="lastUpdate">Cargando...</span>
+                <select id="refreshIntervalSelect" onchange="updateRefreshInterval(this.value)"
+                    style="background: transparent; border: 1px solid #334155; color: #94a3b8; font-size: 10px; border-radius: 4px; margin-left: 5px; cursor: pointer;">
+                    <option value="60000">1 min</option>
+                    <option value="300000" selected>5 min</option>
+                    <option value="600000">10 min</option>
+                </select>
+            </div>
+        </div>
+        </div>
+    </header>
+
+    <script>
+        function toggleMobileMenu() {
+            const actions = document.getElementById('headerActions');
+            actions.classList.toggle('active');
+        }
+    </script>
+
+    <!-- Main Dashboard -->
+    <main class="dashboard">
+        <!-- KPI Cards -->
+        <section class="kpi-section">
+            <div class="kpi-card" data-color="blue">
+                <div class="kpi-icon"><i data-lucide="circle-dollar-sign"></i></div>
+                <div class="kpi-content">
+                    <h3>Total Recargas (Trimestral)</h3>
+                    <div class="kpi-value" id="totalRecargas">$0</div>
+                    <div class="kpi-change positive">
+                        <span class="arrow">↑</span>
+                        <span id="recargasChange">Calculando...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card" data-color="green">
+                <div class="kpi-icon"><i data-lucide="check-circle-2"></i></div>
+                <div class="kpi-content">
+                    <h3>Clientes OK</h3>
+                    <div class="kpi-value" id="clientesOK">0</div>
+                    <div class="kpi-change positive">
+                        <span id="clientesOKPercent">0%</span> del total
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card" data-color="red">
+                <div class="kpi-icon"><i data-lucide="alert-triangle"></i></div>
+                <div class="kpi-content">
+                    <h3>En Riesgo</h3>
+                    <div class="kpi-value" id="clientesRiesgo">0</div>
+                    <div class="kpi-change negative">
+                        <span id="clientesRiesgoPercent">0%</span> requieren atención
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card" data-color="purple">
+                <div class="kpi-icon"><i data-lucide="map-pin"></i></div>
+                <div class="kpi-content">
+                    <h3>Ciudades Activas</h3>
+                    <div class="kpi-value" id="ciudadesActivas">0</div>
+                    <div class="kpi-change positive">
+                        <span id="ciudadesList">Cargando...</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Monthly Breakdown -->
+        <section class="kpi-section">
+            <div class="kpi-card" data-color="blue">
+                <div class="kpi-icon"><i data-lucide="calendar"></i></div>
+                <div class="kpi-content">
+                    <h3 id="month1Label">Noviembre</h3>
+                    <div class="kpi-value" id="totalMonth1">$0</div>
+                    <div class="kpi-change positive">
+                        <span id="month1Clientes">0 clientes</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card" data-color="green">
+                <div class="kpi-icon"><i data-lucide="calendar"></i></div>
+                <div class="kpi-content">
+                    <h3 id="month2Label">Diciembre</h3>
+                    <div class="kpi-value" id="totalMonth2">$0</div>
+                    <div class="kpi-change positive">
+                        <span id="month2Clientes">0 clientes</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card" data-color="purple">
+                <div class="kpi-icon"><i data-lucide="calendar"></i></div>
+                <div class="kpi-content">
+                    <h3 id="month3Label">Enero</h3>
+                    <div class="kpi-value" id="totalMonth3">$0</div>
+                    <div class="kpi-change positive">
+                        <span id="month3Clientes">0 clientes</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="charts-section">
+            <div class="chart-card third">
+                <div class="chart-header" style="flex-direction: column; align-items: flex-start; gap: 0.75rem;">
+                    <h2><i data-lucide="building-2"></i> Recargas por Ciudad</h2>
+                    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                        <span id="cityTotalDisplay"
+                            style="color: #10b981; font-size: 1.25rem; font-weight: 800;"></span>
+                        <div class="chart-actions">
+                            <select id="cityFilter" class="chart-filter" onchange="updateCityFilter(this.value)">
+                                <option value="all">Todas las ciudades</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="ciudadChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card third">
+                <div class="chart-header">
+                    <h2><i data-lucide="pie-chart"></i> Estado de Clientes</h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="estadoChart"></canvas>
+                </div>
+                <div class="chart-legend" id="estadoLegend"></div>
+            </div>
+
+            <!-- Evolución Mensual Chart -->
+            <div class="chart-card third">
+                <div class="chart-header">
+                    <h2><i data-lucide="trending-up"></i> Evolución Mensual</h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="mensualChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Top Recargas Moved Here -->
+            <div class="chart-card large">
+                <div class="chart-header" style="flex-direction: column; align-items: flex-start; gap: 0.75rem;">
+                    <h2 id="topClientsTitle"><i data-lucide="bar-chart-3"></i> Top Clientes por Monto</h2>
+                    <div style="display: flex; justify-content: flex-end; width: 100%;">
+                        <select id="topClientsSelect" class="chart-filter" style="min-width: 300px;">
+                            <option value="">🔍 Buscar/Seleccionar Cliente...</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="recargasChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+
+
+        <!-- Data Table (Collapsible) -->
+        <section class="table-section">
+            <div class="table-card">
+                <div class="table-header" style="cursor: pointer;" onclick="toggleClientList()">
+                    <h3>
+                        <i data-lucide="list"></i> Listado de Clientes
+                        <span id="clientListToggleIcon" style="margin-left: 0.5rem; transition: transform 0.3s;">
+                            <i data-lucide="chevron-down"></i>
+                        </span>
+                    </h3>
+                    <div class="table-actions" onclick="event.stopPropagation();">
+                        <input type="text" class="search-input" placeholder="Buscar cliente, ciudad..."
+                            onkeyup="filterTable(this.value)">
+                        <select class="chart-filter" onchange="filterByStatus(this.value)">
+                            <option value="all">Todos los estados</option>
+                            <option value="OK">OK</option>
+                            <option value="EN RIESGO">En Riesgo</option>
+                        </select>
+                        <button class="btn-export" onclick="exportData()">
+                            <i data-lucide="download"></i> Exportar CSV
+                        </button>
+                    </div>
+                </div>
+                <div id="clientListContent" class="table-container"
+                    style="max-height: 500px; overflow: hidden; transition: max-height 0.4s ease;">
+                    <table id="dataTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Cliente</th>
+                                <th>Ciudad</th>
+                                <th>Teléfono</th>
+                                <th>Última Recarga</th>
+                                <th>Monto</th>
+                                <th>Frecuencia</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <!-- Data will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Listados por Estado -->
+        <section class="status-lists-section">
+            <!-- Clientes OK -->
+            <div class="status-list-card ok-card">
+                <div class="status-list-header">
+                    <h3><i data-lucide="check-circle-2"></i> Clientes OK</h3>
+                    <span class="count-badge" id="okCount">0</span>
+                </div>
+                <div id="okClientsList" class="clients-list">
+                    <!-- OK clients will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Clientes en Riesgo -->
+            <div class="status-list-card risk-card">
+                <div class="status-list-header">
+                    <h3><i data-lucide="alert-circle"></i> Clientes EN RIESGO</h3>
+                    <span class="count-badge" id="riskCount">0</span>
+                </div>
+                <div id="riskClientsList" class="clients-list">
+                    <!-- Risk clients will be populated by JavaScript -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Client Detail Modal -->
+    <div id="clientModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeClientModal()">
+                <i data-lucide="x"></i>
+            </button>
+            <div class="modal-header">
+                <div class="modal-title-section">
+                    <h2 id="modalClientName">Nombre del Cliente</h2>
+                    <span id="modalClientCity" class="modal-subtitle">Ciudad</span>
+                </div>
+                <div id="modalClientStatus" class="status-badge">Estado</div>
+            </div>
+
+            <div class="modal-grid">
+                <!-- Info Cards -->
+                <div class="info-group">
+                    <label>Última Recarga</label>
+                    <p id="modalLastDate">-</p>
+                </div>
+                <div class="info-group">
+                    <label>Monto Última</label>
+                    <p id="modalLastAmount" class="highlight">-</p>
+                </div>
+                <div class="info-group">
+                    <label>Frecuencia</label>
+                    <p id="modalFreq">-</p>
+                </div>
+                <div class="info-group">
+                    <label>Teléfono</label>
+                    <p id="modalPhone">-</p>
+                </div>
+            </div>
+
+            <div class="modal-chart-container">
+                <h3>Comportamiento Trimestral</h3>
+                <div class="chart-wrapper">
+                    <canvas id="clientDetailChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESTORED: Connection Modal -->
+    <div id="connectionModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 500px;">
+            <button class="modal-close" onclick="closeConnectionModal()">
+                <i data-lucide="x"></i>
+            </button>
+            <div class="modal-header">
+                <h2>🔌 Conectar a iControl API</h2>
+                <p class="modal-subtitle">Ingresa tu token JWT para acceder a datos en tiempo real</p>
+            </div>
+
+            <form onsubmit="handleConnectionSubmit(event)" style="margin-top: 1.5rem;">
+                <div class="form-group">
+                    <label for="apiTokenInput"
+                        style="display: block; margin-bottom: 0.5rem; color: #cbd5e1; font-weight: 500;">
+                        Token JWT
+                    </label>
+                    <textarea id="apiTokenInput" class="form-input" rows="4" placeholder="Pega aquí tu token JWT..."
+                        style="width: 100%; padding: 0.75rem; background: rgba(15, 23, 42, 0.6); border: 1px solid #334155; border-radius: 8px; color: #f1f5f9; font-family: monospace; font-size: 0.875rem; resize: vertical;"></textarea>
+                </div>
+
+                <div
+                    style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 8px; padding: 1rem; margin: 1rem 0;">
+                    <p style="color: #93c5fd; font-size: 0.875rem; margin: 0;">
+                        <strong>💡 ¿Cómo obtener el token?</strong><br>
+                        1. Abre el portal de iControl en otra pestaña<br>
+                        2. Inicia sesión normalmente<br>
+                        3. Abre la consola del navegador (F12)<br>
+                        4. Escribe: <code
+                            style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px;">localStorage.getItem('auth')</code><br>
+                        5. Copia el valor del <code
+                            style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px;">accessToken</code>
+                    </p>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="submit" class="btn-refresh"
+                        style="flex: 1; background: linear-gradient(135deg, #10b981, #059669);">
+                        <i data-lucide="check" style="width: 18px;"></i> Conectar
+                    </button>
+                    <button type="button" onclick="closeConnectionModal()" class="btn-refresh"
+                        style="flex: 1; background: linear-gradient(135deg, #64748b, #475569);">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+
+            <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #334155;">
+                <p style="color: #94a3b8; font-size: 0.875rem; margin: 0;">
+                    <strong>Estado actual:</strong> <span id="modalConnectionStatus">Desconectado</span>
+                </p>
+                <button id="disconnectBtn" onclick="disconnectFromAPI(); closeConnectionModal();" class="btn-refresh"
+                    style="width: 100%; margin-top: 0.75rem; background: linear-gradient(135deg, #ef4444, #b91c1c); display: none;">
+                    <i data-lucide="plug-zap" style="width: 18px;"></i> Desconectar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW: Google Sheets Connection Modal -->
+    <div id="sheetsModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 500px;">
+            <button class="modal-close" onclick="closeSheetsModal()">
+                <i data-lucide="x"></i>
+            </button>
+            <div class="modal-header">
+                <h2>📊 Conectar Google Sheets</h2>
+                <p class="modal-subtitle">Ingresa el enlace de tu hoja (Preferiblemente: <strong>"Frecuencia de
+                        Recargas"</strong>)</p>
+            </div>
+
+            <form onsubmit="handleSheetsConnectionSubmit(event)" style="margin-top: 1.5rem;">
+                <div class="form-group">
+                    <label for="sheetUrlInput"
+                        style="display: block; margin-bottom: 0.5rem; color: #cbd5e1; font-weight: 500;">
+                        URL de Google Sheet
+                    </label>
+                    <input type="text" id="sheetUrlInput" class="form-input"
+                        placeholder="https://docs.google.com/spreadsheets/d/..." style="width: 100%; padding: 0.75rem;">
+                </div>
+
+                <div class="form-group">
+                    <label for="sheetGidInput"
+                        style="display: block; margin-bottom: 0.5rem; color: #cbd5e1; font-weight: 500;">
+                        ID de la Hoja (GID) - Opcional
+                    </label>
+                    <input type="text" id="sheetGidInput" class="form-input"
+                        placeholder="Ej: 0 (Generalmente es 0 para la primera hoja)"
+                        style="width: 100%; padding: 0.75rem;">
+                    <p style="color: #64748b; font-size: 0.75rem; margin-top: 4px;">
+                        Si pegas la URL completa arriba, esto se llenará automáticamente.
+                    </p>
+                </div>
+
+                <div
+                    style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 1rem; margin: 1rem 0;">
+                    <p style="color: #6ee7b7; font-size: 0.875rem; margin: 0;">
+                        <strong>⚠️ Importante:</strong><br>
+                        La hoja debe ser visible públicamente.<br>
+                        Ve a: <em>Compartir > Cualquier persona con el enlace > Lector</em>
+                    </p>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="submit" class="btn-refresh"
+                        style="flex: 1; background: linear-gradient(135deg, #10b981, #059669);">
+                        <i data-lucide="check" style="width: 18px;"></i> Conectar Hoja
+                    </button>
+                    <button type="button" onclick="closeSheetsModal()" class="btn-refresh"
+                        style="flex: 1; background: linear-gradient(135deg, #64748b, #475569);">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p>Cargando datos...</p>
+    </div>
+
+    <!-- Config for Vapi -->
+    <!-- Script moved to HEAD -->
+
+    <div id="vapiModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 500px;">
+            <button class="modal-close" onclick="closeVapiModal()">
+                <i data-lucide="x"></i>
+            </button>
+            <div class="modal-header">
+                <h2>🎙️ Configurar Agente de Voz</h2>
+                <p class="modal-subtitle">Conecta tu asistente Vapi para hablar con tu dashboard</p>
+            </div>
+            <form onsubmit="handleVapiKeysSubmit(event)" style="margin-top: 1.5rem;">
+                <div class="form-group">
+                    <label>Public Key</label>
+                    <input type="text" id="vapiPubKeyInput" class="form-input" placeholder="Pegar Public Key..."
+                        required>
+                </div>
+                <div class="form-group" style="margin-top: 1rem;">
+                    <label>Assistant ID</label>
+                    <input type="text" id="vapiAsstIdInput" class="form-input" placeholder="Pegar Assistant ID..."
+                        required>
+                </div>
+                <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="submit" class="btn-refresh" style="flex: 2; background: #8b5cf6;">
+                        Guardar y Conectar
+                    </button>
+                    <button type="button" onclick="window.voiceAgent.testConnectivity()" class="btn-refresh"
+                        style="flex: 1; background: #475569; border: 1px solid #64748b;">
+                        🔍 Probar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Core Logic Scripts (Moved to bottom) -->
+    <script>
+        lucide.createIcons();
+        console.log('--- Script Load Check ---');
+        console.log('Vapi SDK:', !!window.Vapi ? 'LOADED' : 'MISSING');
+        console.log('Voice Agent:', !!window.voiceAgent ? 'INIT' : 'MISSING');
+        console.log('Toggle Function:', !!window.toggleVoiceAssistant ? 'READY' : 'MISSING');
+        console.log('-------------------------');
+
+        // Fallback functions in case dashboard.js fails to load
+        function openSheetsModal() {
+            console.log('Opening Sheets Modal (Inline)');
+            const modal = document.getElementById('sheetsModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                void modal.offsetWidth;
+                modal.classList.add('active');
+                modal.style.display = 'flex';
+                modal.style.opacity = '1';
+                modal.style.pointerEvents = 'all';
+
+                const input = document.getElementById('sheetUrlInput');
+                if (input) setTimeout(() => input.focus(), 100);
+            }
+        }
+
+        function closeSheetsModal() {
+            const modal = document.getElementById('sheetsModal');
+            if (modal) {
+                modal.classList.remove('active');
+                modal.style.opacity = '0';
+                modal.style.pointerEvents = 'none';
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.style.display = 'none';
+                }, 300);
+            }
+        }
+
+        // Vapi Modal Functions
+        function openVapiModal() {
+            console.log('Opening Vapi Modal');
+            const modal = document.getElementById('vapiModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                void modal.offsetWidth;
+                modal.classList.add('active');
+
+                if (window.voiceAgent) {
+                    const pubIn = document.getElementById('vapiPubKeyInput');
+                    const asstIn = document.getElementById('vapiAsstIdInput');
+                    if (pubIn) pubIn.value = window.voiceAgent.publicKey || '';
+                    if (asstIn) asstIn.value = window.voiceAgent.assistantId || '';
+                }
+            }
+        }
+
+        function closeVapiModal() {
+            const modal = document.getElementById('vapiModal');
+            if (modal) {
+                modal.classList.remove('active');
+                setTimeout(() => modal.classList.add('hidden'), 300);
+            }
+        }
+
+    </script>
+
+    <style>
+        /* Connection Status Styles */
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .connection-status.connected {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #10b981;
+        }
+
+        .connection-status.disconnected {
+            background: rgba(100, 116, 139, 0.1);
+            border: 1px solid rgba(100, 116, 139, 0.3);
+            color: #94a3b8;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #10b981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+
+        .status-dot.disconnected {
+            background: #64748b;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        /* Notification Styles */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            z-index: 10000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .notification.error {
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+            color: white;
+        }
+
+        .notification.warning {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+        }
+
+        .notification.info {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        /* Form Input Styles */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: #f1f5f9;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        /* Floating Mic Button */
+        .vapi-floating-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 25px rgba(124, 58, 237, 0.4);
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .vapi-floating-btn:hover {
+            transform: scale(1.1) translateY(-5px);
+            box-shadow: 0 15px 35px rgba(124, 58, 237, 0.6);
+        }
+
+        .vapi-floating-btn:active {
+            transform: scale(0.95);
+        }
+
+        .vapi-floating-btn i {
+            color: white;
+            width: 28px;
+            height: 28px;
+        }
+
+        /* LED Indicator on Floating Button */
+        .floating-status-dot {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid #1e293b;
+        }
+
+        .vapi-floating-btn.active {
+            background: #ef4444 !important;
+            animation: pulse-red 2s infinite;
+        }
+
+        @keyframes pulse-red {
+            0% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 20px rgba(239, 68, 68, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        .vapi-floating-btn.loading {
+            background: #f59e0b !important;
+            animation: pulse-orange 1s infinite;
+        }
+
+        @keyframes pulse-orange {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .scale-150 {
+            transform: scale(1.5);
+        }
+
+        .transition-transform {
+            transition: transform 0.2s ease;
+        }
+
+        .duration-300 {
+            animation-duration: 0.3s !important;
+        }
+    </style>
+
+    <!-- Floating Voice Assistant Button -->
+    <div id="vapiFloatingBtn" class="vapi-floating-btn" onclick="toggleVoiceAssistant()" title="Hablar con Laura">
+        <i data-lucide="mic"></i>
+        <div id="vapiFloatingIcon" class="floating-status-dot bg-emerald-400"></div>
+        <div id="vapiFloatingPing" class="absolute inset-0 rounded-full bg-emerald-400 opacity-50 animate-ping hidden">
+        </div>
+    </div>
+    <!-- Core Scripts -->
+    <!-- Core Scripts -->
+    <script src="dashboard-sheets-client.js"></script>
+    <script src="icontrol-api-client.js"></script>
+    <script src="dashboard-api-helpers.js"></script>
+    <script src="dashboard.js"></script>
+    <!-- Laura - Agente de Voz -->
+    <script src="laura.js"></script>
+
+    <script>
+        // Refresh icons periodically if needed
+        setInterval(function () {
+            if (window.lucide) lucide.createIcons();
+        }, 5000);
+    </script>
+</body>
+
+</html>

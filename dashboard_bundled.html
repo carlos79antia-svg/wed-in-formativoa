@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Integrado (V8.2 - Bundled)</title>
+    <!-- CSS Inline -->
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-purple: #8b5cf6;
+            --accent-red: #ef4444;
+            --border-color: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Buttons */
+        .btn-refresh {
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .btn-refresh:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.1);
+        }
+
+        /* KPI Cards */
+        .kpi-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            padding: 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            transition: transform 0.2s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent-blue);
+        }
+
+        .kpi-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        /* Colors */
+        [data-color="blue"] .kpi-icon {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent-blue);
+        }
+
+        [data-color="green"] .kpi-icon {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--accent-green);
+        }
+
+        [data-color="purple"] .kpi-icon {
+            background: rgba(139, 92, 246, 0.1);
+            color: var(--accent-purple);
+        }
+
+        [data-color="red"] .kpi-icon {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--accent-red);
+        }
+
+        .kpi-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 0.25rem 0;
+        }
+
+        /* Tables & Charts */
+        .dashboard {
+            flex: 1;
+        }
+
+        .table-section,
+        .charts-section {
+            padding: 0 2rem 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .table-card,
+        .chart-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            color: var(--text-secondary);
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* Floating Mic */
+        .vapi-floating-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 25px rgba(124, 58, 237, 0.4);
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .vapi-floating-btn:hover {
+            transform: scale(1.1) translateY(-5px);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            border: 1px solid var(--border-color);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.8rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            color: white;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+        }
+    </style>
+
+    <!-- External Libs -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="daily-bundle.js"></script>
+    <script src="vapi-2025.js"></script>
+</head>
+
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <h1>iControl - Plan Preventivo (Bundled)</h1>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-refresh" onclick="openSheetsModal()">Sheets</button>
+                <button class="btn-refresh" onclick="openVapiModal()">Configurar Voz</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="dashboard">
+        <section class="kpi-section">
+            <div class="kpi-card" data-color="blue">
+                <div class="kpi-icon"><i data-lucide="circle-dollar-sign"></i></div>
+                <div>
+                    <h3>Total Recargas (Nov-Dic-Ene)</h3>
+                    <div class="kpi-value" id="totalRecargas">$0</div>
+                </div>
+            </div>
+            <div class="kpi-card" data-color="green">
+                <div class="kpi-icon"><i data-lucide="check-circle-2"></i></div>
+                <div>
+                    <h3>Clientes OK</h3>
+                    <div class="kpi-value" id="clientesOK">0</div>
+                </div>
+            </div>
+            <div class="kpi-card" data-color="red">
+                <div class="kpi-icon"><i data-lucide="alert-triangle"></i></div>
+                <div>
+                    <h3>En Riesgo</h3>
+                    <div class="kpi-value" id="clientesRiesgo">0</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Monthly Breakdown -->
+        <section class="kpi-section" style="padding-top: 0;">
+            <div class="kpi-card" data-color="blue">
+                <div>
+                    <h3>Noviembre</h3>
+                    <div class="kpi-value" id="totalMonth1">$0</div>
+                </div>
+            </div>
+            <div class="kpi-card" data-color="green">
+                <div>
+                    <h3>Diciembre</h3>
+                    <div class="kpi-value" id="totalMonth2">$0</div>
+                </div>
+            </div>
+            <div class="kpi-card" data-color="purple">
+                <div>
+                    <h3>Enero (Actual)</h3>
+                    <div class="kpi-value" id="totalMonth3">$0</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="table-section">
+            <div class="table-card">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Ciudad</th>
+                            <th>Nov</th>
+                            <th>Dic</th>
+                            <th>Ene</th>
+                            <th>Frecuencia</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Floating Mic -->
+    <div id="vapiFloatingBtn" class="vapi-floating-btn" onclick="toggleVoiceAssistant()">
+        <i data-lucide="mic"></i>
+    </div>
+
+    <!-- Vapi Modal -->
+    <div id="vapiModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <button onclick="closeVapiModal()"
+                style="float:right; background:none; border:none; color:white; font-size:1.2rem;">&times;</button>
+            <h2>Configurar Voz</h2>
+            <form onsubmit="handleVapiKeysSubmit(event)">
+                <div style="margin-top:1rem;">
+                    <label>Public Key</label>
+                    <input type="text" id="vapiPubKeyInput" class="form-input">
+                </div>
+                <div style="margin-top:1rem;">
+                    <label>Assistant ID</label>
+                    <input type="text" id="vapiAsstIdInput" class="form-input">
+                </div>
+                <button type="submit" class="btn-refresh"
+                    style="margin-top:1.5rem; width:100%; justify-content:center;">Guardar</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- INLINE DASHBOARD LOGIC (COPIED FOR STABILITY) ---
+
+        let dashboardData = {
+            records: [],
+            kpis: { totalRecargas: 0, clientesOK: 0, clientesRiesgo: 0, totalMonth1: 0, totalMonth2: 0, totalMonth3: 0 },
+            monthLabels: ['Noviembre', 'Diciembre', 'Enero']
+        };
+
+        const clients_raw = [
+            // Sample Data Updated for 2026
+            { "Name": "Jorge Luis Alzate Marin", "Location": "Medellin" },
+            { "Name": "Heidy Pacheco", "Location": "Monteria" },
+            { "Name": "Javier Alfredo Rodriguez Barrios", "Location": "Santa Marta" },
+            { "Name": "Martha Lucila Forero Gómez", "Location": "Santa Marta" },
+            { "Name": "Maria Lola Falla Rojas", "Location": "Huila" }
+        ];
+
+        const reports_raw = [
+            // Noviembre 2025 - Month 1
+            { "Cliente": "Heidy Pacheco", "Recarga ($)": "$9,760.00", "Fecha": "28/11/2025" },
+            { "Cliente": "Maria Lola Falla Rojas", "Recarga ($)": "$26,352.00", "Fecha": "10/11/2025" },
+            { "Cliente": "Javier Alfredo Rodriguez Barrios", "Recarga ($)": "$28,224.00", "Fecha": "15/11/2025" },
+            { "Cliente": "Jorge Luis Alzate Marin", "Recarga ($)": "$8,784.00", "Fecha": "20/11/2025" },
+            { "Cliente": "Martha Lucila Forero Gómez", "Recarga ($)": "$13,176.00", "Fecha": "25/11/2025" },
+
+            // Diciembre 2025 - Month 2
+            { "Cliente": "Heidy Pacheco", "Recarga ($)": "$9,760.00", "Fecha": "14/12/2025" },
+            { "Cliente": "Javier Alfredo Rodriguez Barrios", "Recarga ($)": "$28,224.00", "Fecha": "05/12/2025" },
+            { "Cliente": "Jorge Luis Alzate Marin", "Recarga ($)": "$8,784.00", "Fecha": "20/12/2025" },
+            { "Cliente": "Martha Lucila Forero Gómez", "Recarga ($)": "$13,176.00", "Fecha": "18/12/2025" },
+            { "Cliente": "Maria Lola Falla Rojas", "Recarga ($)": "$26,352.00", "Fecha": "22/12/2025" },
+
+            // Enero 2026 - Month 3 (Current Month)
+            { "Cliente": "Jorge Luis Alzate Marin", "Recarga ($)": "$8,784.00", "Fecha": "10/01/2026" },
+            { "Cliente": "Heidy Pacheco", "Recarga ($)": "$9,760.00", "Fecha": "15/01/2026" },
+            { "Cliente": "Javier Alfredo Rodriguez Barrios", "Recarga ($)": "$28,224.00", "Fecha": "12/01/2026" },
+            { "Cliente": "Martha Lucila Forero Gómez", "Recarga ($)": "$13,176.00", "Fecha": "08/01/2026" }
+        ];
+
+        function loadData() {
+            console.log('🔄 Loading Bundled Data...');
+            const m1 = { index: 10, year: 2025 }; // Nov
+            const m2 = { index: 11, year: 2025 }; // Dec
+            const m3 = { index: 0, year: 2026 };  // Jan
+
+            let records = clients_raw.map((client, i) => {
+                const name = client.Name;
+                const clientReports = reports_raw.filter(r => r.Cliente.includes(name));
+
+                let m1_sum = 0, m2_sum = 0, m3_sum = 0;
+                let freq = 0;
+
+                clientReports.forEach(r => {
+                    const parts = r.Fecha.split('/');
+                    const rDate = new Date(parts[2], parts[1] - 1, parts[0]);
+                    const rMonth = rDate.getMonth();
+                    const rYear = rDate.getFullYear();
+                    const amt = parseFloat(r["Recarga ($)"].replace(/[$,]/g, ""));
+
+                    if (rMonth === m1.index && rYear === m1.year) m1_sum += amt;
+                    if (rMonth === m2.index && rYear === m2.year) m2_sum += amt;
+                    if (rMonth === m3.index && rYear === m3.year) {
+                        m3_sum += amt;
+                        freq++; // Count Jan Frequency specifically or overall window? Assuming window valid freq.
+                    }
+                    if ((rMonth === m1.index && rYear === m1.year) || (rMonth === m2.index && rYear === m2.year)) freq++;
+                });
+
+                return {
+                    id: i + 1,
+                    nombre: name,
+                    ciudad: client.Location,
+                    month1: m1_sum,
+                    month2: m2_sum,
+                    month3: m3_sum,
+                    frecuencia: freq,
+                    estado: m3_sum > 0 ? 'OK' : 'EN RIESGO'
+                };
+            });
+
+            dashboardData.records = records;
+            updateDashboard();
+        }
+
+        function updateDashboard() {
+            // Update KPIs
+            const recs = dashboardData.records;
+            const kpis = dashboardData.kpis;
+            kpis.totalMonth1 = recs.reduce((s, r) => s + r.month1, 0);
+            kpis.totalMonth2 = recs.reduce((s, r) => s + r.month2, 0);
+            kpis.totalMonth3 = recs.reduce((s, r) => s + r.month3, 0);
+            kpis.totalRecargas = kpis.totalMonth1 + kpis.totalMonth2 + kpis.totalMonth3;
+            kpis.clientesOK = recs.filter(r => r.estado === 'OK').length;
+            kpis.clientesRiesgo = recs.filter(r => r.estado === 'EN RIESGO').length;
+
+            // Render DOM
+            document.getElementById('totalRecargas').textContent = '$' + kpis.totalRecargas.toLocaleString('es-CO');
+            document.getElementById('clientesOK').textContent = kpis.clientesOK;
+            document.getElementById('clientesRiesgo').textContent = kpis.clientesRiesgo;
+            document.getElementById('totalMonth1').textContent = '$' + kpis.totalMonth1.toLocaleString('es-CO');
+            document.getElementById('totalMonth2').textContent = '$' + kpis.totalMonth2.toLocaleString('es-CO');
+            document.getElementById('totalMonth3').textContent = '$' + kpis.totalMonth3.toLocaleString('es-CO');
+
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            recs.forEach(r => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${r.nombre}</td>
+                    <td>${r.ciudad}</td>
+                    <td>$${r.month1.toLocaleString()}</td>
+                    <td>$${r.month2.toLocaleString()}</td>
+                    <td>$${r.month3.toLocaleString()}</td>
+                    <td>${r.frecuencia}</td>
+                    <td><span style="color: ${r.estado === 'OK' ? '#10b981' : '#ef4444'}">${r.estado}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- VAPI CLIENT INLINE ---
+        class DashboardVoiceAgent {
+            constructor() {
+                this.vapi = null;
+                this.publicKey = localStorage.getItem('vapiPublicKey') || 'a5e78245-d23d-4451-b419-dc2940cf4234';
+                this.assistantId = localStorage.getItem('vapiAssistantId') || '113e33cf-a10d-46a1-a1f3-39fd78b5c4de';
+            }
+
+            initialize() {
+                if (window.Vapi) {
+                    this.vapi = new window.Vapi(this.publicKey);
+                    this.vapi.on('call-start', () => console.log('Call Started'));
+                    this.vapi.on('call-end', () => console.log('Call Ended'));
+                    this.vapi.on('error', (e) => alert('Error Vapi: ' + e.message));
+                }
+            }
+
+            async toggle() {
+                if (!this.vapi) this.initialize();
+                if (!this.vapi) return alert('Vapi SDK not loaded');
+
+                // Simple Context
+                const context = `
+                    Total: $${dashboardData.kpis.totalRecargas}. 
+                    Enero: $${dashboardData.kpis.totalMonth3}. 
+                    Clientes OK: ${dashboardData.kpis.clientesOK}. 
+                    Riesgo: ${dashboardData.kpis.clientesRiesgo}.
+                `;
+
+                try {
+                    await this.vapi.start(this.assistantId, {
+                        model: {
+                            messages: [{ role: "system", content: "Ayuda con el dashboard. Contexto: " + context }]
+                        }
+                    });
+                } catch (e) {
+                    alert('Error starting call: ' + e.message);
+                }
+            }
+        }
+
+        // Init
+        window.voiceAgent = new DashboardVoiceAgent();
+        function toggleVoiceAssistant() { window.voiceAgent.toggle(); }
+
+        // Vapi Config functions
+        function openVapiModal() { document.getElementById('vapiModal').classList.remove('hidden'); document.getElementById('vapiModal').classList.add('active'); }
+        function closeVapiModal() { document.getElementById('vapiModal').classList.add('hidden'); document.getElementById('vapiModal').classList.remove('active'); }
+        function handleVapiKeysSubmit(e) {
+            e.preventDefault();
+            localStorage.setItem('vapiPublicKey', document.getElementById('vapiPubKeyInput').value);
+            localStorage.setItem('vapiAssistantId', document.getElementById('vapiAsstIdInput').value);
+            location.reload();
+        }
+
+        // Run
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            lucide.createIcons();
+        });
+
+    </script>
+</body>
+
+</html>

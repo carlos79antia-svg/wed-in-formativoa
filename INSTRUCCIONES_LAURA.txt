@@ -1,0 +1,43 @@
+═══════════════════════════════════════════════════════════
+  CÓMO USAR LA ASISTENTE DE VOZ "LAURA" - INSTRUCCIONES RÁPIDAS
+═══════════════════════════════════════════════════════════
+
+PASO 1: INICIAR EL SERVIDOR LOCAL
+----------------------------------
+Haz doble clic en el archivo:
+   ► INICIAR_LAURA.bat
+
+Esto abrirá:
+   • Una ventana negra (NO LA CIERRES)
+   • Tu navegador en http://localhost:8000
+
+PASO 2: USAR LAURA
+-------------------
+1. En el dashboard, verás un botón MORADO flotante (abajo a la derecha)
+2. Haz clic UNA VEZ en el botón
+3. Permite el acceso al micrófono cuando te lo pida el navegador
+4. Espera a que el botón se ponga ROJO
+5. ¡Habla! Ejemplo: "Hola Laura, ¿cuánto se recaudó este mes?"
+
+SOLUCIÓN DE PROBLEMAS
+----------------------
+❌ Si el botón no se pone rojo:
+   → Haz 3 clics rápidos en el botón para ver los logs
+   → Verifica que permitiste el micrófono
+
+❌ Si Laura no responde:
+   → Verifica tu conexión a internet
+   → Revisa que las llaves de Vapi sean correctas
+   → Haz clic en "Configurar Laura" en el header
+
+❌ Si el servidor no inicia:
+   → Asegúrate de tener Python instalado
+   → O ejecuta manualmente: iniciar_servidor.ps1
+
+PARA DETENER
+-------------
+Cierra la ventana negra del servidor o presiona Ctrl+C
+
+═══════════════════════════════════════════════════════════
+¿Necesitas ayuda? Revisa GUIA_LAURA.md para más detalles
+═══════════════════════════════════════════════════════════

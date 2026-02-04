@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Prueba de Micrófono y Vapi</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            padding: 20px;
+            background: #0f172a;
+            color: white;
+        }
+
+        .box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+        }
+
+        button {
+            padding: 10px 20px;
+            cursor: pointer;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+
+        button:hover {
+            background: #2563eb;
+        }
+
+        #log {
+            background: #000;
+            padding: 15px;
+            font-family: monospace;
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #475569;
+        }
+
+        .status {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .success {
+            color: #10b981;
+        }
+
+        .error {
+            color: #ef4444;
+        }
+
+        .warning {
+            color: #f59e0b;
+        }
+    </style>
+    <!-- Vapi Loader from our dashboard logic -->
+    <script>
+        function loadVapi() {
+            log('Iniciando carga de Vapi...');
+            const script = document.createElement('script');
+            const isLocal = window.location.protocol === 'file:';
+
+            // Try local first if local, else CDN
+            if (isLocal) {
+                log('📂 Protocolo File detectado. Usando vapi-local.js');
+                script.src = 'vapi-local.js';
+            } else {
+                log('🌐 Protocolo HTTP/HTTPS. Usando CDN');
+                script.src = 'https://cdn.jsdelivr.net/npm/@vapi-ai/web/dist/vapi.min.js';
+            }
+
+            script.onload = () => {
+                log('✅ Script cargado. Verificando window.Vapi...');
+                if (window.Vapi || window.VapiClient) {
+                    log('✅ Librería Vapi detectada correctamente.');
+                    document.getElementById('btnInit').disabled = false;
+                } else {
+                    log('❌ Librería cargó pero window.Vapi es undefined.');
+                }
+            };
+            script.onerror = () => {
+                log('❌ Error al cargar el script. Intentando fallback inverso...');
+                const fb = document.createElement('script');
+                fb.src = isLocal ? 'https://cdn.jsdelivr.net/npm/@vapi-ai/web/dist/vapi.min.js' : 'vapi-local.js';
+                fb.onload = () => log('✅ Fallback cargado.');
+                fb.onerror = () => log('❌ Fallback también falló. Verifica archivos.');
+                document.head.appendChild(fb);
+            };
+            document.head.appendChild(script);
+        }
+
+        function log(msg) {
+            const el = document.getElementById('log');
+            const d = new Date().toLocaleTimeString();
+            el.innerHTML += `<div><span style="opacity:0.6">[${d}]</span> ${msg}</div>`;
+            el.scrollTop = el.scrollHeight;
+            console.log(msg);
+        }
+    </script>
+</head>
+
+<body>
+    <h1>🎤 Diagnóstico de Audio</h1>
+
+    <div class="box">
+        <h3>1. Permisos de Micrófono</h3>
+        <button onclick="testMic()">Probar Micrófono</button>
+        <span id="micStatus" class="status">Sin probar</span>
+        <div id="vis" style="width:100%; height:20px; background:#1e293b; margin-top:10px; display:none;">
+            <div id="volBar" style="width:0%; height:100%; background:#10b981; transition: width 0.1s;"></div>
+        </div>
+    </div>
+
+    <div class="box">
+        <h3>2. Conexión Vapi</h3>
+        <button id="btnInit" onclick="initVapi()" disabled>Inicializar Vapi</button>
+        <button id="btnCall" onclick="startCall()" disabled style="background:#8b5cf6;">📞 Iniciar Llamada</button>
+        <button id="btnStop" onclick="stopCall()" disabled style="background:#ef4444;">🛑 Colgar</button>
+    </div>
+
+    <div id="log"></div>
+
+    <script>
+        // Init logic
+        loadVapi();
+
+        let vapiInstance = null;
+        let audioContext = null;
+
+        async function testMic() {
+            log('🎤 Solicitando acceso al micrófono...');
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                log('✅ Acceso concedido.');
+                document.getElementById('micStatus').innerText = "✅ Funcionando";
+                document.getElementById('micStatus').className = "status success";
+
+                // Visualizer
+                document.getElementById('vis').style.display = 'block';
+                audioContext = new AudioContext();
+                const source = audioContext.createMediaStreamSource(stream);
+                const analyser = audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                source.connect(analyser);
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+                const updateVol = () => {
+                    analyser.getByteFrequencyData(dataArray);
+                    let sum = 0;
+                    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                    const avg = sum / dataArray.length;
+                    document.getElementById('volBar').style.width = (avg * 2) + '%';
+                    requestAnimationFrame(updateVol);
+                };
+                updateVol();
+
+            } catch (e) {
+                log('❌ Error de Micrófono: ' + e.message);
+                document.getElementById('micStatus').innerText = "❌ Bloqueado/Error";
+                document.getElementById('micStatus').className = "status error";
+
+                if (window.location.protocol === 'file:') {
+                    alert('⚠️ Estás usando el protocolo FILE. Chrome bloquea el micrófono aquí. Usa el servidor Python.');
+                }
+            }
+        }
+
+        function initVapi() {
+            const pubKey = localStorage.getItem('vapiPublicKey') || 'a5e78245-d23d-4451-b419-dc2940cf4234';
+            log('⚙️ Inicializando SDK con Key: ' + pubKey.substring(0, 8) + '...');
+
+            try {
+                const VapiCtor = window.Vapi || window.VapiClient || (window.Vapi && window.Vapi.default);
+                vapiInstance = new VapiCtor(pubKey);
+
+                vapiInstance.on('call-start', () => log('📞 Evento: call-start (Conectado)'));
+                vapiInstance.on('call-end', () => log('📞 Evento: call-end (Desconectado)'));
+                vapiInstance.on('speech-start', () => log('🗣️ Usuario hablando...'));
+                vapiInstance.on('volume-level', (v) => {
+                    if (v > 0.05) console.log('Vol:', v);
+                });
+                vapiInstance.on('error', (e) => log('❌ Error Vapi: ' + JSON.stringify(e)));
+                vapiInstance.on('message', (m) => log('📩 Mensaje: ' + JSON.stringify(m)));
+
+                log('✅ Instancia creada.');
+                document.getElementById('btnCall').disabled = false;
+            } catch (e) {
+                log('❌ Excepción al crear instancia: ' + e.message);
+            }
+        }
+
+        function startCall() {
+            if (!vapiInstance) return;
+            const asstId = localStorage.getItem('vapiAssistantId') || '113e33cf-a10d-46a1-a1f3-39fd78b5c4de';
+            log('📡 Conectando a Asistente: ' + asstId);
+            vapiInstance.start(asstId)
+                .then(() => log('✅ Comando start enviado.'))
+                .catch(e => log('❌ Error en start(): ' + e.message));
+            document.getElementById('btnStop').disabled = false;
+        }
+
+        function stopCall() {
+            if (vapiInstance) vapiInstance.stop();
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Prueba Aislada Vapi</title>
+    <!-- Intento 1: CDN -->
+    <script src="https://unpkg.com/@vapi-ai/web@latest/dist/vapi.min.js"></script>
+    <style>
+        body {
+            font-family: sans-serif;
+            padding: 20px;
+            background: #0f172a;
+            color: white;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        .success {
+            background: #10b981;
+        }
+
+        .error {
+            background: #ef4444;
+        }
+
+        .loading {
+            background: #f59e0b;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background: #3b82f6;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Prueba de Diagnóstico Vapi</h1>
+    <div id="sdkStatus" class="status loading">Verificando SDK...</div>
+    <div id="btnContainer" style="display:none;">
+        <button onclick="startCall()">📞 Iniciar Llamada de Prueba</button>
+    </div>
+    <pre id="logs"
+        style="background:rgba(0,0,0,0.5); padding:10px; border-radius:5px; height:300px; overflow:auto;"></pre>
+
+    <script>
+        function log(msg) {
+            const el = document.getElementById('logs');
+            el.innerHTML += `<div>[${new Date().toLocaleTimeString()}] ${msg}</div>`;
+            console.log(msg);
+        }
+
+        const PUBLIC_KEY = 'a5e78245-d23d-4451-b419-dc2940cf4234';
+        const ASST_ID = '113e33cf-a10d-46a1-a1f3-39fd78b5c4de';
+        let vapi = null;
+
+        function checkSDK() {
+            if (window.Vapi) {
+                document.getElementById('sdkStatus').className = 'status success';
+                document.getElementById('sdkStatus').innerText = '✅ SDK Cargado (CDN)';
+                initVapi();
+            } else {
+                log('⚠️ CDN falló. Intentando script local...');
+                const s = document.createElement('script');
+                s.src = 'vapi-local.js';
+                s.onload = () => {
+                    if (window.Vapi) {
+                        document.getElementById('sdkStatus').className = 'status success';
+                        document.getElementById('sdkStatus').innerText = '✅ SDK Cargado (Local)';
+                        initVapi();
+                    } else {
+                        fail('Script local cargó pero window.Vapi no existe');
+                    }
+                };
+                s.onerror = () => fail('No se pudo cargar vapi-local.js');
+                document.head.appendChild(s);
+            }
+        }
+
+        function fail(msg) {
+            document.getElementById('sdkStatus').className = 'status error';
+            document.getElementById('sdkStatus').innerText = '❌ Error: ' + msg;
+            log('ERROR FATAL: ' + msg);
+        }
+
+        function initVapi() {
+            try {
+                vapi = new window.Vapi(PUBLIC_KEY);
+                log('Instancia creada.');
+                document.getElementById('btnContainer').style.display = 'block';
+
+                vapi.on('call-start', () => log('✅ Llamada iniciada'));
+                vapi.on('error', (e) => log('❌ Error Vapi: ' + JSON.stringify(e)));
+
+            } catch (e) {
+                fail(e.message);
+            }
+        }
+
+        function startCall() {
+            if (!vapi) return;
+            log('Solicitando llamada...');
+            vapi.start(ASST_ID)
+                .then(() => log('Comando start enviado'))
+                .catch(e => log('Error start: ' + e.message));
+        }
+
+        // Start check
+        setTimeout(checkSDK, 1000);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            color: white;
+            padding: 20px;
+        }
+
+        .status {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .success {
+            color: #10b981;
+        }
+
+        .error {
+            color: #ef4444;
+        }
+
+        .loading {
+            color: #f59e0b;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🔍 Test de Conexión al Dashboard</h1>
+
+    <div class="status">
+        <h2>Estado de Carga:</h2>
+        <p id="status" class="loading">⏳ Iniciando...</p>
+    </div>
+
+    <div class="status">
+        <h2>Datos Cargados:</h2>
+        <pre id="data">Esperando...</pre>
+    </div>
+
+    <script>
+        const SHEET_ID = '1ux6R5Eu9_bdL0lBYXlJRX_b_rXbBRjkh';
+        const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`;
+
+        const statusEl = document.getElementById('status');
+        const dataEl = document.getElementById('data');
+
+        statusEl.textContent = '🔄 Conectando a Google Sheets...';
+
+        fetch(SHEET_URL)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                statusEl.textContent = '✅ Conexión exitosa! Descargando datos...';
+                statusEl.className = 'success';
+                return response.text();
+            })
+            .then(csvText => {
+                statusEl.textContent = '✅ Datos descargados correctamente!';
+                const lines = csvText.split('\n');
+                dataEl.textContent = `Total de líneas: ${lines.length}\n\nPrimeras 5 líneas:\n${lines.slice(0, 5).join('\n')}`;
+
+                // Redirect to main dashboard after 3 seconds
+                setTimeout(() => {
+                    statusEl.textContent = '✅ Todo OK! Redirigiendo al dashboard completo...';
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 2000);
+                }, 3000);
+            })
+            .catch(error => {
+                statusEl.textContent = '❌ Error: ' + error.message;
+                statusEl.className = 'error';
+                dataEl.textContent = 'Detalles del error:\n' + error.stack;
+            });
+    </script>
+</body>
+
+</html>

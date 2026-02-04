@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard SIMPLE - 3 Gráficas Juntas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            color: white;
+            padding: 2rem;
+        }
+
+        h1 {
+            margin-bottom: 2rem;
+            color: #3b82f6;
+        }
+
+        .charts-section {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: #1e293b;
+            border: 2px solid #3b82f6;
+            border-radius: 16px;
+            padding: 2rem;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .chart-card.third {
+            grid-column: span 4;
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .chart-card.large {
+            grid-column: span 12;
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+        }
+
+        .info {
+            background: #1e293b;
+            padding: 1.5rem;
+            border-radius: 12px;
+            border-left: 4px solid #10b981;
+            margin-top: 2rem;
+        }
+
+        .info h2 {
+            color: #10b981;
+            margin-bottom: 1rem;
+        }
+
+        .info ul {
+            margin-left: 1.5rem;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🎯 Dashboard - Test de 3 Gráficas Juntas</h1>
+
+    <section class="charts-section">
+        <div class="chart-card third">
+            <div style="text-align: center;">
+                📊<br>
+                Gráfica 1<br>
+                <small style="font-size: 0.8rem;">(Recargas por Ciudad)</small>
+            </div>
+        </div>
+
+        <div class="chart-card third">
+            <div style="text-align: center;">
+                🥧<br>
+                Gráfica 2<br>
+                <small style="font-size: 0.8rem;">(Estado de Clientes)</small>
+            </div>
+        </div>
+
+        <div class="chart-card third">
+            <div style="text-align: center;">
+                📈<br>
+                Gráfica 3<br>
+                <small style="font-size: 0.8rem;">(Evolución Mensual)</small>
+            </div>
+        </div>
+
+        <div class="chart-card large">
+            <div style="text-align: center;">
+                📊<br>
+                Gráfica 4 - Top Clientes<br>
+                <small style="font-size: 0.8rem;">(Ancho Completo)</small>
+            </div>
+        </div>
+    </section>
+
+    <div class="info">
+        <h2>✅ ¿Qué deberías ver?</h2>
+        <ul>
+            <li><strong>Las 3 primeras gráficas (VERDES)</strong> deben estar JUNTAS en UNA SOLA FILA</li>
+            <li><strong>La cuarta gráfica (MORADA)</strong> debe estar DEBAJO ocupando TODO EL ANCHO</li>
+            <li>Si las ves apiladas verticalmente, tu ventana es muy pequeña o hay un problema del navegador</li>
+        </ul>
+
+        <h2 style="margin-top: 1.5rem; color: #f59e0b;">⚠️ Si NO las ves juntas:</h2>
+        <ul>
+            <li>Maximiza la ventana del navegador (hazla lo más ancha posible)</li>
+            <li>Verifica que el zoom esté al 100% (Ctrl + 0)</li>
+            <li>Dime qué navegador usas (Chrome, Firefox, Edge, etc.)</li>
+            <li>Dime el ancho aproximado de tu pantalla</li>
+        </ul>
+    </div>
+
+    <script>
+        // Mostrar info de la ventana
+        window.addEventListener('load', function () {
+            const width = window.innerWidth;
+            const info = document.createElement('div');
+            info.style.cssText = 'position: fixed; top: 10px; right: 10px; background: #ef4444; color: white; padding: 1rem; border-radius: 8px; font-weight: bold; z-index: 9999;';
+            info.innerHTML = `Ancho ventana: ${width}px<br>${width < 1024 ? '⚠️ VENTANA MUY PEQUEÑA' : '✅ Ancho OK'}`;
+            document.body.appendChild(info);
+        });
+    </script>
+</body>
+
+</html>
